@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculator — Zyad Ahmed</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #0a0a0a;
+    --fg: #f0ece4;
+    --accent: #c8f04a;
+    --muted: #555;
+    --card: #111;
+    --border: #222;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+  }
+
+  .header-tag {
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 2rem;
+    text-align: center;
+  }
+
+  .calc {
+    width: 320px;
+    border: 1px solid var(--border);
+    background: var(--card);
+  }
+
+  .display {
+    padding: 2rem 1.5rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    min-height: 120px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: flex-end;
+    gap: 0.5rem;
+  }
+
+  .expression {
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+    min-height: 1rem;
+    word-break: break-all;
+    text-align: right;
+  }
+
+  .result {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 3.5rem;
+    color: var(--fg);
+    line-height: 1;
+    word-break: break-all;
+    text-align: right;
+    transition: color 0.2s;
+  }
+
+  .result.accent { color: var(--accent); }
+
+  .buttons {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--border);
+  }
+
+  .btn {
+    background: var(--bg);
+    border: none;
+    padding: 1.3rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--fg);
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    letter-spacing: 0.05em;
+  }
+
+  .btn:hover { background: #161616; }
+  .btn:active { background: #1e1e1e; }
+
+  .btn.op { color: var(--accent); }
+  .btn.op:hover { background: #1a1f0a; }
+
+  .btn.eq {
+    background: var(--accent);
+    color: var(--bg);
+    font-size: 1.2rem;
+  }
+
+  .btn.eq:hover { background: #b8e03a; }
+
+  .btn.clear { color: #ff6b6b; }
+  .btn.clear:hover { background: #1a0a0a; }
+
+  .btn.zero { grid-column: span 2; }
+</style>
+</head>
+<body>
+
+<p class="header-tag">◆ Project 03 — Zyad Ahmed</p>
+
+<div class="calc">
+  <div class="display">
+    <div class="expression" id="expression"></div>
+    <div class="result" id="result">0</div>
+  </div>
+  <div class="buttons">
+    <button class="btn clear" onclick="clearAll()">AC</button>
+    <button class="btn op" onclick="toggleSign()">+/−</button>
+    <button class="btn op" onclick="percent()">%</button>
+    <button class="btn op" onclick="op('/')">÷</button>
+
+    <button class="btn" onclick="num('7')">7</button>
+    <button class="btn" onclick="num('8')">8</button>
+    <button class="btn" onclick="num('9')">9</button>
+    <button class="btn op" onclick="op('*')">×</button>
+
+    <button class="btn" onclick="num('4')">4</button>
+    <button class="btn" onclick="num('5')">5</button>
+    <button class="btn" onclick="num('6')">6</button>
+    <button class="btn op" onclick="op('-')">−</button>
+
+    <button class="btn" onclick="num('1')">1</button>
+    <button class="btn" onclick="num('2')">2</button>
+    <button class="btn" onclick="num('3')">3</button>
+    <button class="btn op" onclick="op('+')">+</button>
+
+    <button class="btn zero" onclick="num('0')">0</button>
+    <button class="btn" onclick="dot()">.</button>
+    <button class="btn eq" onclick="equals()">=</button>
+  </div>
+</div>
+
+<script>
+  let current = '0';
+  let expression = '';
+  let operator = null;
+  let prev = null;
+  let justCalc = false;
+
+  const res = document.getElementById('result');
+  const exp = document.getElementById('expression');
+
+  function update(val) {
+    res.textContent = val;
+    res.classList.toggle('accent', justCalc);
+  }
+
+  function num(n) {
+    if (justCalc) { current = n; justCalc = false; }
+    else if (current === '0') current = n;
+    else current += n;
+    if (current.length > 12) return;
+    update(current);
+  }
+
+  function dot() {
+    if (justCalc) { current = '0.'; justCalc = false; }
+    else if (!current.includes('.')) current += '.';
+    update(current);
+  }
+
+  function op(o) {
+    justCalc = false;
+    if (prev !== null && operator) {
+      const r = calc(prev, parseFloat(current), operator);
+      prev = r;
+      current = String(r);
+      update(fmt(r));
+    } else {
+      prev = parseFloat(current);
+    }
+    operator = o;
+    const sym = { '+': '+', '-': '−', '*': '×', '/': '÷' }[o];
+    exp.textContent = fmt(prev) + ' ' + sym;
+    current = '0';
+  }
+
+  function equals() {
+    if (operator === null || prev === null) return;
+    const r = calc(prev, parseFloat(current), operator);
+    const sym = { '+': '+', '-': '−', '*': '×', '/': '÷' }[operator];
+    exp.textContent = fmt(prev) + ' ' + sym + ' ' + current + ' =';
+    current = String(r);
+    prev = null; operator = null;
+    justCalc = true;
+    update(fmt(r));
+  }
+
+  function calc(a, b, op) {
+    if (op === '+') return a + b;
+    if (op === '-') return a - b;
+    if (op === '*') return a * b;
+    if (op === '/') return b !== 0 ? a / b : 0;
+  }
+
+  function fmt(n) {
+    const s = parseFloat(n.toFixed(8));
+    return String(s).length > 12 ? s.toExponential(4) : String(s);
+  }
+
+  function clearAll() {
+    current = '0'; expression = ''; operator = null;
+    prev = null; justCalc = false;
+    exp.textContent = ''; update('0');
+  }
+
+  function toggleSign() {
+    current = String(parseFloat(current) * -1);
+    update(current);
+  }
+
+  function percent() {
+    current = String(parseFloat(current) / 100);
+    update(current);
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key >= '0' && e.key <= '9') num(e.key);
+    else if (e.key === '.') dot();
+    else if (e.key === '+') op('+');
+    else if (e.key === '-') op('-');
+    else if (e.key === '*') op('*');
+    else if (e.key === '/') { e.preventDefault(); op('/'); }
+    else if (e.key === 'Enter' || e.key === '=') equals();
+    else if (e.key === 'Escape') clearAll();
+    else if (e.key === 'Backspace') {
+      if (current.length > 1) current = current.slice(0, -1);
+      else current = '0';
+      update(current);
+    }
+  });
+</script>
+</body>
+</html>
